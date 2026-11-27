@@ -20,6 +20,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pymongo import DESCENDING, MongoClient
 
+import pipelines as pl
+
 app = FastAPI(title="API Wheels Alpes - Resenas")
 
 app.add_middleware(
@@ -243,30 +245,50 @@ def historial_conductor(
     return salida
 
 
-# ================================================================ CONSULTAS (TODO)
-# Se implementan cuando el modelo quede cerrado. Guardar cada pipeline tambien
-# en mongo/consultas/ para el informe.
+# ================================================================ CONSULTAS Y ANALITICA
+# Los pipelines estan en pipelines.py (y en sintaxis mongosh en mongo/consultas/).
 
 @app.get("/consultas/top-conductores")              # RFC1
 def top_conductores(inicio: datetime, fin: datetime, zona: Optional[str] = None):
-    raise HTTPException(501, "Pendiente")
+    return list(resenas.aggregate(pl.rfc1_top_conductores(inicio, fin, zona)))
 
 
 @app.get("/consultas/evolucion/{id_conductor}")     # RFC2
 def evolucion_conductor(id_conductor: int, anio: int):
-    raise HTTPException(501, "Pendiente")
+    return list(resenas.aggregate(pl.rfc2_evolucion_conductor(id_conductor, anio)))
 
 
 @app.get("/consultas/universidad/{id_universidad}") # RFC3
 def comparativo_universidad(id_universidad: int):
-    raise HTTPException(501, "Pendiente")
+    return list(resenas.aggregate(pl.rfc3_comparativo_universidad(id_universidad)))
 
 
 @app.get("/tableros/conductor/{id_conductor}")      # RFA1
-def tablero_conductor(id_conductor: int, inicio: Optional[datetime] = None, fin: Optional[datetime] = None):
-    raise HTTPException(501, "Pendiente")
+def tablero_conductor(id_conductor: int, inicio: Optional[datetime] = None,
+                      fin: Optional[datetime] = None):
+    indicadores = list(resenas.aggregate(pl.rfa1_indicadores_conductor(id_conductor, inicio, fin)))
+    evolucion = list(resenas.aggregate(pl.rfa1_evolucion_conductor(id_conductor, inicio, fin)))
+    base = {"idConductor": id_conductor, "totalResenas": 0, "eliminadas": 0,
+            "calificacionPromedio": None, "porcentajeRespondidas": 0}
+    return {**(indicadores[0] if indicadores else base), "evolucion": evolucion}
 
 
 @app.get("/tableros/pasajero/{id_pasajero}")        # RFA2
-def tablero_pasajero(id_pasajero: int, inicio: Optional[datetime] = None, fin: Optional[datetime] = None):
-    raise HTTPException(501, "Pendiente")
+def tablero_pasajero(id_pasajero: int, inicio: Optional[datetime] = None,
+                     fin: Optional[datetime] = None):
+    res = list(resenas.aggregate(pl.rfa2_tablero_pasajero(id_pasajero, inicio, fin)))
+    if res:
+        return res[0]
+    # El pasajero no ha escrito resenas: solo se calcula lo que ha recibido
+    recibidas = list(calificaciones.aggregate([
+        {"$match": {"pasajero.id": id_pasajero, **pl.rango_fechas("fecha", inicio, fin)}},
+        {"$group": {"_id": None, "promedio": {"$avg": "$puntuacion"}, "total": {"$sum": 1}}},
+    ]))
+    rec = recibidas[0] if recibidas else {}
+    promedio = rec.get("promedio")
+    return {
+        "idPasajero": id_pasajero, "totalResenasEscritas": 0, "promedioOtorgado": None,
+        "resenasConRespuesta": 0,
+        "calificacionesRecibidas": rec.get("total", 0),
+        "promedioRecibido": round(promedio, 2) if promedio is not None else None,
+    }
