@@ -1,0 +1,95 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "title": "calificaciones: calificacion de un conductor a un pasajero (RF6)",
+    "required": [
+      "idRecorrido",
+      "conductor",
+      "pasajero",
+      "puntuacion",
+      "fecha"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "idRecorrido": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "minimum": 1,
+        "description": "VIAJE.id_viaje en Oracle, viaje completado (referencia)"
+      },
+      "conductor": {
+        "bsonType": "object",
+        "description": "Conductor que califica (referencia extendida a Oracle)",
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "minimum": 1,
+            "description": "CONDUCTOR.id_conductor en Oracle"
+          },
+          "nombre": {
+            "bsonType": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Copia de nombre + apellidos de Oracle (referencia extendida)"
+          }
+        }
+      },
+      "pasajero": {
+        "bsonType": "object",
+        "description": "Pasajero calificado (referencia extendida a Oracle)",
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "minimum": 1,
+            "description": "PASAJERO.id_pasajero en Oracle"
+          },
+          "nombre": {
+            "bsonType": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Copia de nombre + apellidos de Oracle (referencia extendida)"
+          }
+        }
+      },
+      "puntuacion": {
+        "bsonType": "int",
+        "minimum": 1,
+        "maximum": 5,
+        "description": "Estrellas de 1 a 5 (RF6)"
+      },
+      "comentario": {
+        "bsonType": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Comentario breve OPCIONAL (RF6)"
+      },
+      "fecha": {
+        "bsonType": "date"
+      }
+    }
+  }
+}
