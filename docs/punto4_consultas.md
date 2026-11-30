@@ -1,7 +1,7 @@
 # Punto 4 – Diseño de sentencias MongoDB (RFC1–RFC3, RFA1–RFA2)
 
 Los scripts de cada consulta están en `mongo/consultas/` y la API los ejecuta desde `api/pipelines.py`.
-Los datos de prueba están en `mongo/poblacion/datos_prueba.js`.
+Los datos con los que se ejecutaron las consultas son los de `mongo/poblacion/datos_prueba.js` (12 conductores, 30 pasajeros, 427 reseñas y 357 calificaciones entre enero de 2025 y noviembre de 2026), y se cargan con `mongo/poblacion/poblar.js`.
 
 ## Colecciones que usan las consultas
 
@@ -30,6 +30,10 @@ Los datos de prueba están en `mongo/poblacion/datos_prueba.js`.
 - **Por qué esta agregación:** hay que resumir muchas reseñas en un solo valor por conductor, y eso lo hace `$group`. El `$lookup` con pipeline permite filtrar y agrupar en la otra colección antes de unir, como el ejemplo de clase de "transacciones que superan el límite". Así se trae un solo documento por conductor en vez de todas sus calificaciones.
 - **Supuesto:** "viajes completados" se cuenta con los recorridos que aparecen en el módulo de reseñas, es decir, los que tienen al menos una reseña o una calificación. El dato exacto vive en Oracle.
 
+**Resultado (punto 4b):**
+
+![RFC1](Fotos/RFC1.png)
+
 ## RFC2 – Evolución de la reputación de un conductor
 
 - **Documentos:** `resenas`.
@@ -39,6 +43,10 @@ Los datos de prueba están en `mongo/poblacion/datos_prueba.js`.
   2. `$group` por `$month` de `fechaCreacion`: el promedio y el total del mes.
   3. `$sort` por mes ascendente.
 - **Por qué esta agregación:** es una serie de tiempo. Agrupar por mes da un punto por mes para la gráfica de APEX. Como todos los datos están en `resenas`, no hace falta join.
+
+**Resultado (punto 4b):**
+
+![RFC2](Fotos/RFC2.png)
 
 ## RFC3 – Perfil comparativo de conductores por universidad
 
@@ -50,6 +58,12 @@ Los datos de prueba están en `mongo/poblacion/datos_prueba.js`.
   3. `$lookup` con `let` (la zona del conductor) sobre la misma colección `resenas`: calcula el promedio de todas las reseñas de esa zona, de cualquier universidad.
   4. `$addFields` y `$project`: el porcentaje de reseñas con respuesta, el promedio zonal y un indicador `debajoPromedioZonal`.
 - **Por qué esta agregación:** comparar cada conductor contra un promedio de grupo es el mismo caso del ejemplo de clase "buckets con más transacciones que el promedio", que se resuelve con un `$lookup` a la misma colección más un `$group` interno.
+
+**Resultado (punto 4b):**
+
+![RFC3_1](Fotos/RFC3_1.png)
+
+![RFC3_2](Fotos/RFC3_2.png)
 
 ## RFA1 – Tablero de reputación del conductor
 
@@ -63,6 +77,12 @@ Los datos de prueba están en `mongo/poblacion/datos_prueba.js`.
 - **Pipeline 2 (evolución):** el mismo filtro, más un `$group` por año y mes, para la gráfica.
 - **Por qué esta agregación:** el tablero pide varios contadores sobre el mismo grupo de documentos. Con `$cond` dentro de un solo `$group` se calculan todos sin recorrer la colección varias veces. La evolución va en una consulta aparte porque produce una lista de meses en vez de un solo documento.
 
+**Resultado (punto 4b):**
+
+![RFA1_1](Fotos/RFA1_1.png)
+
+![RFA1_2](Fotos/RFA1_2.png)
+
 ## RFA2 – Tablero de reputación del pasajero
 
 - **Documentos:** `resenas` (lo que el pasajero escribió) y `calificaciones` (lo que recibió de los conductores).
@@ -75,9 +95,13 @@ Los datos de prueba están en `mongo/poblacion/datos_prueba.js`.
 - **Por qué esta agregación:** los indicadores salen de dos colecciones distintas. El `$lookup` con pipeline agrupa del otro lado y devuelve un solo documento, en vez de traer todas las calificaciones.
 - **Caso borde:** si el pasajero no ha escrito reseñas, el pipeline no devuelve nada. En ese caso la API consulta solo `calificaciones`.
 
+**Resultado (punto 4b):**
+
+![RFA2](Fotos/RFA2.png)
+
 ---
 
-## Cómo sacar los reportes (punto 4b)
-1. Carga los datos: en mongosh, `load('mongo/poblacion/datos_prueba.js')`. También puedes pegar el contenido en la shell de Compass.
+## Cómo reproducir los reportes
+1. Carga los datos: en mongosh, parado en la raíz del repo, `load('mongo/poblacion/poblar.js')`.
 2. Abre cada archivo de `mongo/consultas/`, pégalo en mongosh o en Compass (en **Aggregations → Text**) y ejecútalo.
-3. Toma una captura de la sentencia y de los documentos que devuelve, y pégala en el informe debajo de la sección de cada consulta.
+3. Las capturas de la sentencia y de los documentos resultantes están en `docs/Fotos/` (RFC1, RFC2, RFC3_1, RFC3_2, RFA1_1, RFA1_2 y RFA2).

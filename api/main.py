@@ -203,6 +203,19 @@ def calificar_pasajero(datos: CalificacionNueva):
     return {"mensaje": "Calificacion registrada", "_id": str(res.inserted_id)}
 
 
+# RF6 - Perfil publico del pasajero: calificaciones que ha recibido de los conductores
+@app.get("/pasajeros/{id_pasajero}/calificaciones")
+def perfil_publico_pasajero(id_pasajero: int):
+    cursor = calificaciones.find(
+        {"pasajero.id": id_pasajero},
+        {"idRecorrido": 1, "conductor.nombre": 1, "puntuacion": 1, "comentario": 1, "fecha": 1},
+    ).sort("fecha", DESCENDING)
+    lista = [limpiar(d) for d in cursor]
+    promedio = round(sum(d["puntuacion"] for d in lista) / len(lista), 2) if lista else None
+    return {"idPasajero": id_pasajero, "totalCalificaciones": len(lista),
+            "promedio": promedio, "calificaciones": lista}
+
+
 # RF7 - Agregar o editar respuesta publica
 @app.put("/resenas/{id_resena}/respuesta")
 def responder_resena(id_resena: str, datos: Respuesta):
