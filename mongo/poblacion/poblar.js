@@ -6,12 +6,12 @@
 // o desde cualquier lado con la ruta completa: load('C:/.../Proyecto-3-FBD-/mongo/poblacion/poblar.js')
 //
 // De donde salen los datos:
-//   1. Si existe mongo/poblacion/participaciones.csv (resultado de exportar_desde_oracle.sql
-//      corrido en APEX), se generan las resenas y calificaciones con datos_desde_oracle.js:
-//      mismos ids de viaje, conductor y pasajero que Oracle, y solo para viajes completados
-//      donde el pasajero fue aceptado. ESTA ES LA OPCION BUENA para la entrega.
-//   2. Si no existe, se carga datos_prueba.js (datos inventados de Nico, ids 1-12 / 101-130),
-//      que sirve para probar las consultas pero no cuadra con Oracle.
+//   Por defecto carga mongo/poblacion/datos_prueba.js, los datos de prueba del grupo:
+//   12 conductores, 30 pasajeros y 240 recorridos, con 427 resenas y 357 calificaciones
+//   entre enero de 2025 y noviembre de 2026. Con ellos se probaron las consultas RFC y RFA.
+//   Opcional: para cargar datos sacados de Oracle con exportar_desde_oracle.sql, poner antes
+//       var usarOracle = true;
+//   y tener participaciones.csv en esta carpeta.
 // Como los validadores ya estan puestos, si un documento de prueba estuviera mal
 // el insertMany fallaria: que termine bien es otra prueba de que los datos cumplen.
 // =====================================================================
@@ -29,11 +29,12 @@ const carpetaPoblacion = __dirname;
 load(carpetaPoblacion + '/../esquemas/01_crear_colecciones.js');
 load(carpetaPoblacion + '/../esquemas/02_esquemas_validacion.js');
 const fsPoblar = require('fs');
-if (fsPoblar.existsSync(carpetaPoblacion + '/participaciones.csv')) {
+if (typeof usarOracle !== 'undefined' && usarOracle &&
+    fsPoblar.existsSync(carpetaPoblacion + '/participaciones.csv')) {
   print('Fuente de datos: participaciones.csv (Oracle)');
   load(carpetaPoblacion + '/datos_desde_oracle.js');
 } else {
-  print('Fuente de datos: datos_prueba.js (no se encontro participaciones.csv)');
+  print('Fuente de datos: datos_prueba.js');
   load(carpetaPoblacion + '/datos_prueba.js');
 }
 

@@ -45,7 +45,15 @@ function leerCsv(texto) {
               .map(f => Object.fromEntries(enc.map((h, k) => [h, f[k].trim()])));
 }
 
-const filas = leerCsv(fs.readFileSync(rutaCsv, 'utf8'));
+// APEX a veces descarga el CSV en Windows-1252/Latin-1 y no en UTF-8. Si se lee como UTF-8,
+// las tildes y la ñ se dañan. Se prueba UTF-8 y, si sale algun caracter invalido, se lee como Latin-1.
+const bytes = fs.readFileSync(rutaCsv);
+let texto = bytes.toString('utf8');
+if (texto.includes('\uFFFD')) {
+  texto = bytes.toString('latin1');
+  print('participaciones.csv venia en Latin-1: se leyo asi para no dañar tildes ni ñ');
+}
+const filas = leerCsv(texto);
 const faltan = ['id_viaje', 'fecha_llegada', 'id_conductor', 'nombre_conductor', 'zona_conductor',
                 'id_universidad', 'id_pasajero', 'nombre_pasajero'].filter(c => !(c in (filas[0] || {})));
 if (!filas.length || faltan.length) {
